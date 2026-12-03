@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aninha Admin | App de Gestão</title>
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Aninha Admin">
+    <link rel="manifest" href="/manifest.json">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans antialiased pb-24 sm:pb-8">
+
+    <script>
+        const API_URL = "http://localhost:8000"; // Substitua pela URL do seu backend no Render
+    </script>
+
+    <div id="toast" class="fixed top-20 right-4 z-50 hidden bg-gray-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg"></div>
+
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow">
+                    <i class="fas fa-store"></i>
+                </div>
+                <div>
+                    <span class="font-extrabold text-gray-900 text-base leading-none block">Aninha App</span>
+                    <span class="text-[11px] text-emerald-600 font-semibold">● Online • Sincronizado</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="btn-instalar" onclick="instalarApp()" class="hidden bg-indigo-50 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-indigo-100 transition">
+                    <i class="fas fa-download mr-1"></i> Instalar App
+                </button>
+                <a href="index.html" target="_blank" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                    <i class="fas fa-external-link-alt mr-1"></i> Vitrine
+                </a>
+                <button id="btn-sair" onclick="sairAdmin()" class="hidden text-xs font-semibold text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-lg">
+                    Sair
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-6">
+        <div id="box-login" class="max-w-sm mx-auto bg-white p-6 rounded-2xl shadow-sm border mt-10">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl mx-auto mb-3">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <h1 class="text-lg font-bold text-center text-gray-900">Gestão Aninha Confecções</h1>
+            <p class="text-xs text-gray-500 text-center mt-1 mb-4">Acesse para cadastrar, editar peças e controlar o estoque em tempo real.</p>
+            <input type="password" id="input-senha" placeholder="Senha do administrador"
+                   onkeydown="if(event.key==='Enter') fazerLogin()"
+                   class="w-full px-4 py-2.5 border rounded-xl mb-3 text-center text-sm focus:outline-none focus:border-indigo-500">
+            <button onclick="fazerLogin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm transition shadow">
+                Entrar no Aplicativo
+            </button>
+            <p class="text-[11px] text-gray-400 text-center mt-4">
+                No iPhone/Safari: toque em <strong>Compartilhar</strong> → <strong>Adicionar à Tela de Início</strong>.
+            </p>
+        </div>
+
+        <div id="painel-gestao" class="hidden space-y-6">
+            <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-4 rounded-2xl border shadow-xs">
+                    <span class="text-xs text-gray-500 font-medium">Produtos na Vitrine</span>
+                    <p id="metric-produtos" class="text-2xl font-extrabold text-gray-900 mt-1">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border shadow-xs">
+                    <span class="text-xs text-gray-500 font-medium">Estoque Crítico (2 ou menos)</span>
+                    <p id="metric-baixo" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border shadow-xs">
+                    <span class="text-xs text-gray-500 font-medium">Total em Pedidos Recentes</span>
+                    <p id="metric-vendas" class="text-2xl font-extrabold text-emerald-600 mt-1">R$ 0,00</p>
+                </div>
+            </section>
+
+            <div class="hidden sm:flex gap-2 bg-white p-1.5 rounded-xl border w-fit">
+                <button id="tab-desk-produtos" onclick="mudarSecao('produtos')" class="px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white">
+                    <i class="fas fa-boxes mr-1"></i> Catálogo & Estoque
+                </button>
+                <button id="tab-desk-novo" onclick="mudarSecao('novo')" class="px-4 py-2 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-100">
+                    <i class="fas fa-plus-circle mr-1"></i> Novo Produto
+                </button>
+                <button id="tab-desk-pedidos" onclick="mudarSecao('pedidos')" class="px-4 py-2 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-100">
+                    <i class="fas fa-receipt mr-1"></i> Pedidos
+                </button>
+            </div>
+
+            <section id="sec-novo" class="hidden bg-white p-5 sm:p-6 rounded-2xl shadow-xs border">
+                <h2 class="text-base font-bold text-indigo-600 mb-1"><i class="fas fa-plus-circle mr-2"></i>Cadastrar Peça ou Variante</h2>
+                <p class="text-xs text-gray-500 mb-4">Usar o mesmo <strong>Nome</strong> adiciona automaticamente uma nova cor/tamanho ao produto existente.</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <input type="text" id="novo-nome" placeholder="Nome da Peça *" class="px-3 py-2.5 border rounded-xl text-sm uppercase">
+                    <select id="novo-tipo" class="px-3 py-2.5 border rounded-xl text-sm bg-white">
+                        <option value="CAMISA">CAMISA</option>
+                        <option value="BERMUDA">BERMUDA</option>
+                        <option value="CALÇA">CALÇA</option>
+                        <option value="OUTROS">OUTROS</option>
+                    </select>
+                    <select id="novo-novidade" class="px-3 py-2.5 border rounded-xl text-sm bg-white">
+                        <option value="false">Novidade: NÃO</option>
+                        <option value="true">Novidade: SIM</option>
+                    </select>
+                    <input type="number" id="novo-preco" placeholder="Preço (ex: 79.90) *" step="0.01" min="0" class="px-3 py-2.5 border rounded-xl text-sm">
+
+                    <input type="text" id="novo-cor" placeholder="Cor (ex: PRETA) *" class="px-3 py-2.5 border rounded-xl text-sm uppercase">
+                    <input type="text" id="novo-tam" placeholder="Tamanho (ex: M) *" class="px-3 py-2.5 border rounded-xl text-sm uppercase">
+                    <input type="number" id="novo-estoque" placeholder="Estoque Inicial *" min="0" class="px-3 py-2.5 border rounded-xl text-sm">
+                    <input type="text" id="novo-foto" placeholder="URL da Foto (preenchida via upload ou link)" class="px-3 py-2.5 border rounded-xl text-sm">
+                </div>
+
+                <div class="mt-4 p-4 bg-indigo-50/60 border border-indigo-100 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <img id="preview-novo-foto" src="https://via.placeholder.com/96?text=Foto" alt="Prévia"
+                             class="w-16 h-16 rounded-xl object-cover border bg-white shrink-0">
+                        <div>
+                            <p class="text-xs font-bold text-gray-800">Foto da Peça (Supabase Storage)</p>
+                            <p id="status-upload-novo" class="text-[11px] text-gray-500">Tire uma foto na câmera ou escolha da galeria.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                        <input type="file" id="input-camera-novo" accept="image/*" capture="environment" class="hidden" onchange="enviarFotoNovo(this)">
+                        <input type="file" id="input-galeria-novo" accept="image/*" class="hidden" onchange="enviarFotoNovo(this)">
+
+                        <button type="button" onclick="document.getElementById('input-camera-novo').click()"
+                                class="flex-1 sm:flex-none bg-white hover:bg-gray-50 text-indigo-700 border border-indigo-200 px-3.5 py-2 rounded-xl text-xs font-bold">
+                            <i class="fas fa-camera mr-1"></i> Câmera
+                        </button>
+                        <button type="button" onclick="document.getElementById('input-galeria-novo').click()"
+                                class="flex-1 sm:flex-none bg-white hover:bg-gray-50 text-indigo-700 border border-indigo-200 px-3.5 py-2 rounded-xl text-xs font-bold">
+                            <i class="fas fa-images mr-1"></i> Galeria
+                        </button>
+                    </div>
+                </div>
+
+                <button id="btn-publicar" onclick="criarProduto()" class="mt-4 w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl text-sm transition shadow">
+                    <i class="fas fa-check-circle mr-1"></i> Publicar na Vitrine
+                </button>
+            </section>
+
+            <section id="sec-produtos" class="space-y-4">
+                <div class="flex flex-col sm:flex-row gap-2 justify-between items-stretch sm:items-center bg-white p-3 rounded-2xl border">
+                    <div class="flex flex-1 gap-2">
+                        <input type="text" id="busca-admin" onkeyup="renderizarProdutosAdmin()" placeholder="Buscar peça por nome..."
+                               class="flex-1 px-3 py-2 border rounded-xl text-sm focus:outline-none focus:border-indigo-500">
+                        <select id="filtro-tipo-admin" onchange="renderizarProdutosAdmin()" class="px-3 py-2 border rounded-xl text-sm bg-white">
+                            <option value="TODOS">Todas</option>
+                            <option value="CAMISA">Camisas</option>
+                            <option value="BERMUDA">Bermudas</option>
+                            <option value="CALÇA">Calças</option>
+                            <option value="OUTROS">Outros</option>
+                        </select>
+                    </div>
+                    <button onclick="carregarTudo()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-xl text-xs font-bold">
+                        <i class="fas fa-sync-alt mr-1"></i> Atualizar
+                    </button>
+                </div>
+
+                <div id="lista-produtos-admin" class="space-y-4"></div>
+            </section>
+
+            <section id="sec-pedidos" class="hidden bg-white p-5 sm:p-6 rounded-2xl shadow-xs border">
+                <h2 class="text-base font-bold text-gray-900 mb-4"><i class="fas fa-receipt mr-2 text-emerald-600"></i>Histórico de Pedidos</h2>
+                <div id="lista-pedidos-admin" class="space-y-2 text-sm"></div>
+            </section>
+        </div>
+    </main>
+
+    <input type="file" id="input-foto-editar" accept="image/*" class="hidden" onchange="enviarFotoEditar(this)">
+
+    <nav id="nav-mobile" class="hidden sm:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-40 grid grid-cols-3 py-2 text-center shadow-lg">
+        <button id="tab-mob-produtos" onclick="mudarSecao('produtos')" class="text-indigo-600 font-bold text-xs flex flex-col items-center gap-1">
+            <i class="fas fa-boxes text-base"></i>
+            <span>Produtos</span>
+        </button>
+        <button id="tab-mob-novo" onclick="mudarSecao('novo')" class="text-gray-500 font-semibold text-xs flex flex-col items-center gap-1">
+            <i class="fas fa-plus-circle text-base"></i>
+            <span>Novo</span>
+        </button>
+        <button id="tab-mob-pedidos" onclick="mudarSecao('pedidos')" class="text-gray-500 font-semibold text-xs flex flex-col items-center gap-1">
+            <i class="fas fa-receipt text-base"></i>
+            <span>Pedidos</span>
+        </button>
+    </nav>
+
+    <script>
+        let senhaAdmin = sessionStorage.getItem("admin_pass_aninha") || "";
+        let produtosAdmin = [];
+        let pedidosAdmin = [];
+        let deferredPrompt = null;
+        let produtoIdFotoEmEdicao = null;
+
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("/sw.js").catch(() => {});
+            });
+        }
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById("btn-instalar").classList.remove("hidden");
+        });
+
+        async function instalarApp() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            document.getElementById("btn-instalar").classList.add("hidden");
+        }
+
+        function notificar(msg) {
+            const el = document.getElementById("toast");
+            el.innerText = msg;
+            el.classList.remove("hidden");
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
+        }
+
+        if (senhaAdmin) validarSessaoInicial();
+
+        async function validarSessaoInicial() {
+            if (await testarSenha(senhaAdmin)) mostrarPainel();
+        }
+
+        async function testarSenha(senha) {
+            const res = await fetch(`${API_URL}/admin/pedidos`, {
+                headers: { "x-admin-password": senha }
+            });
+            return res.ok;
+        }
+
+        async function fazerLogin() {
+            const senha = document.getElementById("input-senha").value.trim();
+            if (!senha) return notificar("Digite a senha.");
+            if (!(await testarSenha(senha))) return notificar("Senha incorreta!");
+
+            senhaAdmin = senha;
+            sessionStorage.setItem("admin_pass_aninha", senha);
+            mostrarPainel();
+        }
+
+        function sairAdmin() {
+            sessionStorage.removeItem("admin_pass_aninha");
+            senhaAdmin = "";
+            location.reload();
+        }
+
+        function mostrarPainel() {
+            document.getElementById("box-login").classList.add("hidden");
+            document.getElementById("painel-gestao").classList.remove("hidden");
+            document.getElementById("nav-mobile").classList.remove("hidden");
+            document.getElementById("btn-sair").classList.remove("hidden");
+            carregarTudo();
+        }
+
+        function mudarSecao(secao) {
+            ["produtos", "novo", "pedidos"].forEach(s => {
+                document.getElementById(`sec-${s}`).classList.toggle("hidden", s !== secao);
+
+                const deskBtn = document.getElementById(`tab-desk-${s}`);
+                if (deskBtn) {
+                    deskBtn.className = s === secao
+                        ? "px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white"
+                        : "px-4 py-2 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-100";
+                }
+
+                const mobBtn = document.getElementById(`tab-mob-${s}`);
+                if (mobBtn) {
+                    mobBtn.className = s === secao
+                        ? "text-indigo-600 font-bold text-xs flex flex-col items-center gap-1"
+                        : "text-gray-500 font-semibold text-xs flex flex-col items-center gap-1";
+                }
+            });
+        }
+
+        async function uploadImagemStorage(arquivo) {
+            const formData = new FormData();
+            formData.append("arquivo", arquivo);
+
+            const res = await fetch(`${API_URL}/admin/upload-foto`, {
+                method: "POST",
+                headers: { "x-admin-password": senhaAdmin },
+                body: formData
+            });
+
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "Falha ao enviar foto");
+            return data.url;
+        }
+
+        async function enviarFotoNovo(inputEl) {
+            const arquivo = inputEl.files[0];
+            if (!arquivo) return;
+
+            const statusEl = document.getElementById("status-upload-novo");
+            const btnPub = document.getElementById("btn-publicar");
+            statusEl.innerText = "Enviando foto para o Supabase Storage...";
+            btnPub.disabled = true;
+
+            try {
+                const url = await uploadImagemStorage(arquivo);
+                document.getElementById("novo-foto").value = url;
+                document.getElementById("preview-novo-foto").src = url;
+                statusEl.innerText = "Foto enviada com sucesso!";
+                notificar("Foto carregada no Storage!");
+            } catch (err) {
+                statusEl.innerText = err.message;
+                notificar(err.message);
+            } finally {
+                btnPub.disabled = false;
+                inputEl.value = "";
+            }
+        }
+
+        function acionarTrocaFotoProduto(produtoId) {
+            produtoIdFotoEmEdicao = produtoId;
+            const input = document.getElementById("input-foto-editar");
+            input.value = "";
+            input.click();
+        }
+
+        async function enviarFotoEditar(inputEl) {
+            const arquivo = inputEl.files[0];
+            if (!arquivo || !produtoIdFotoEmEdicao) return;
+
+            const prodId = produtoIdFotoEmEdicao;
+            notificar("Enviando nova foto...");
+
+            try {
+                const url = await uploadImagemStorage(arquivo);
+                const inputFoto = document.getElementById(`edit-foto-${prodId}`);
+                if (inputFoto) inputFoto.value = url;
+                await salvarEdicaoProduto(prodId, true);
+            } catch (err) {
+                notificar(err.message);
+            } finally {
+                produtoIdFotoEmEdicao = null;
+                inputEl.value = "";
+            }
+        }
+
+        async function carregarTudo() {
+            await Promise.all([carregarProdutosAdmin(), carregarPedidosAdmin()]);
+            atualizarMetricas();
+        }
+
+        function atualizarMetricas() {
+            document.getElementById("metric-produtos").innerText = produtosAdmin.length;
+
+            let baixoEstoque = 0;
+            produtosAdmin.forEach(p => {
+                (p.variantes || []).forEach(v => {
+                    if (Number(v.estoque) <= 2) baixoEstoque++;
+                });
+            });
+            document.getElementById("metric-baixo").innerText = baixoEstoque;
+
+            const totalVendas = pedidosAdmin.reduce((acc, ped) => acc + Number(ped.total || 0), 0);
+            document.getElementById("metric-vendas").innerText = `R$ ${totalVendas.toFixed(2).replace(".", ",")}`;
+        }
+
+        async function carregarProdutosAdmin() {
+            const res = await fetch(`${API_URL}/produtos`, { cache: "no-store" });
+            produtosAdmin = await res.json();
+            renderizarProdutosAdmin();
+        }
+
+        function renderizarProdutosAdmin() {
+            const busca = (document.getElementById("busca-admin")?.value || "").toUpperCase();
+            const tipoFiltro = document.getElementById("filtro-tipo-admin")?.value || "TODOS";
+            const container = document.getElementById("lista-produtos-admin");
+
+            const filtrados = produtosAdmin.filter(p => {
+                const matchNome = p.nome.toUpperCase().includes(busca);
+                const matchTipo = tipoFiltro === "TODOS" || p.tipo === tipoFiltro;
+                return matchNome && matchTipo;
+            });
+
+            if (filtrados.length === 0) {
+                container.innerHTML = `<div class="bg-white p-6 rounded-2xl border text-center text-gray-500 text-sm">Nenhum produto encontrado.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtrados.map(p => {
+                const variantesHtml = (p.variantes || []).map(v => `
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-gray-50 px-3 py-2 rounded-xl border text-xs">
+                        <span><strong>${v.cor}</strong> • Tam: <strong>${v.tam}</strong></span>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="var-est-${v.id}" value="${v.estoque}" min="0" class="w-16 border rounded-lg px-2 py-1 text-center bg-white font-semibold">
+                            <button onclick="salvarVariante(${v.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold">
+                                Salvar
+                            </button>
+                            <button onclick="excluirVariante(${v.id})" class="bg-red-100 hover:bg-red-200 text-red-700 px-2 py-1 rounded-lg" title="Excluir variante">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join("");
+
+                return `
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-xs border space-y-4">
+                        <div class="flex flex-col sm:flex-row gap-4">
+                            <img src="${p.foto || 'https://via.placeholder.com/120'}" alt="${p.nome}" class="w-20 h-20 object-cover rounded-xl border bg-gray-100 shrink-0">
+
+                            <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                                <div>
+                                    <label class="text-[11px] text-gray-500">Nome</label>
+                                    <input type="text" id="edit-nome-${p.id}" value="${p.nome}" class="w-full border rounded-lg px-2.5 py-1.5 text-sm uppercase">
+                                </div>
+                                <div>
+                                    <label class="text-[11px] text-gray-500">Categoria</label>
+                                    <select id="edit-tipo-${p.id}" class="w-full border rounded-lg px-2.5 py-1.5 text-sm bg-white">
+                                        <option value="CAMISA" ${p.tipo === 'CAMISA' ? 'selected' : ''}>CAMISA</option>
+                                        <option value="BERMUDA" ${p.tipo === 'BERMUDA' ? 'selected' : ''}>BERMUDA</option>
+                                        <option value="CALÇA" ${p.tipo === 'CALÇA' ? 'selected' : ''}>CALÇA</option>
+                                        <option value="OUTROS" ${p.tipo === 'OUTROS' ? 'selected' : ''}>OUTROS</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] text-gray-500">Preço (R$)</label>
+                                    <input type="number" step="0.01" id="edit-preco-${p.id}" value="${p.preco}" class="w-full border rounded-lg px-2.5 py-1.5 text-sm">
+                                </div>
+                                <div>
+                                    <label class="text-[11px] text-gray-500">Novidade?</label>
+                                    <select id="edit-nov-${p.id}" class="w-full border rounded-lg px-2.5 py-1.5 text-sm bg-white">
+                                        <option value="true" ${p.novidade ? 'selected' : ''}>SIM</option>
+                                        <option value="false" ${!p.novidade ? 'selected' : ''}>NÃO</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] text-gray-500">URL da Foto</label>
+                                    <input type="text" id="edit-foto-${p.id}" value="${p.foto || ''}" class="w-full border rounded-lg px-2.5 py-1.5 text-sm">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2 border-t pt-3">
+                            <button onclick="salvarEdicaoProduto(${p.id})" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-xl text-xs font-bold">
+                                <i class="fas fa-check mr-1"></i> Salvar Produto
+                            </button>
+                            <button onclick="acionarTrocaFotoProduto(${p.id})" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3.5 py-1.5 rounded-xl text-xs font-bold">
+                                <i class="fas fa-camera mr-1"></i> Trocar Foto
+                            </button>
+                            <button onclick="excluirProduto(${p.id})" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">
+                                <i class="fas fa-trash mr-1"></i> Excluir
+                            </button>
+                        </div>
+
+                        <div class="space-y-2">
+                            <p class="text-xs font-semibold text-gray-600">Variantes:</p>
+                            ${variantesHtml || '<p class="text-xs text-gray-400">Sem variantes.</p>'}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        async function criarProduto() {
+            const payload = {
+                nome: document.getElementById("novo-nome").value.trim(),
+                tipo: document.getElementById("novo-tipo").value,
+                novidade: document.getElementById("novo-novidade").value === "true",
+                preco: parseFloat(document.getElementById("novo-preco").value),
+                cor: document.getElementById("novo-cor").value.trim(),
+                tam: document.getElementById("novo-tam").value.trim(),
+                estoque: parseInt(document.getElementById("novo-estoque").value, 10),
+                foto: document.getElementById("novo-foto").value.trim()
+            };
+
+            if (!payload.nome || !payload.cor || !payload.tam || isNaN(payload.preco) || isNaN(payload.estoque)) {
+                return notificar("Preencha Nome, Preço, Cor, Tamanho e Estoque.");
+            }
+
+            const res = await fetch(`${API_URL}/admin/produtos`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "x-admin-password": senhaAdmin },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                notificar("Salvo! Já visível na vitrine principal.");
+                ["novo-nome", "novo-cor", "novo-tam", "novo-estoque", "novo-foto", "novo-preco"].forEach(id => {
+                    document.getElementById(id).value = "";
+                });
+                document.getElementById("preview-novo-foto").src = "https://via.placeholder.com/96?text=Foto";
+                document.getElementById("status-upload-novo").innerText = "Tire uma foto na câmera ou escolha da galeria.";
+                await carregarTudo();
+                mudarSecao("produtos");
+            } else {
+                notificar("Erro ao cadastrar.");
+            }
+        }
+
+        async function salvarEdicaoProduto(produtoId, silencioso = false) {
+            const payload = {
+                nome: document.getElementById(`edit-nome-${produtoId}`).value.trim(),
+                tipo: document.getElementById(`edit-tipo-${produtoId}`).value,
+                preco: parseFloat(document.getElementById(`edit-preco-${produtoId}`).value),
+                novidade: document.getElementById(`edit-nov-${produtoId}`).value === "true",
+                foto: document.getElementById(`edit-foto-${produtoId}`).value.trim()
+            };
+
+            const res = await fetch(`${API_URL}/admin/produtos/${produtoId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json", "x-admin-password": senhaAdmin },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                if (!silencioso) notificar("Produto atualizado na vitrine!");
+                else notificar("Nova foto salva na vitrine!");
+                await carregarTudo();
+            } else {
+                notificar("Erro ao salvar edição.");
+            }
+        }
+
+        async function excluirProduto(produtoId) {
+            if (!confirm("Excluir este produto e todas as variantes?")) return;
+            const res = await fetch(`${API_URL}/admin/produtos/${produtoId}`, {
+                method: "DELETE",
+                headers: { "x-admin-password": senhaAdmin }
+            });
+            if (res.ok) {
+                notificar("Produto removido.");
+                await carregarTudo();
+            }
+        }
+
+        async function salvarVariante(varianteId) {
+            const estoque = parseInt(document.getElementById(`var-est-${varianteId}`).value, 10);
+            if (isNaN(estoque) || estoque < 0) return notificar("Quantidade inválida.");
+
+            const res = await fetch(`${API_URL}/admin/variantes/${varianteId}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json", "x-admin-password": senhaAdmin },
+                body: JSON.stringify({ estoque })
+            });
+
+            if (res.ok) {
+                notificar("Estoque atualizado!");
+                await carregarTudo();
+            }
+        }
+
+        async function excluirVariante(varianteId) {
+            if (!confirm("Remover esta variante?")) return;
+            const res = await fetch(`${API_URL}/admin/variantes/${varianteId}`, {
+                method: "DELETE",
+                headers: { "x-admin-password": senhaAdmin }
+            });
+            if (res.ok) {
+                notificar("Variante removida.");
+                await carregarTudo();
+            }
+        }
+
+        async function carregarPedidosAdmin() {
+            const res = await fetch(`${API_URL}/admin/pedidos`, {
+                headers: { "x-admin-password": senhaAdmin },
+                cache: "no-store"
+            });
+            if (!res.ok) return;
+
+            pedidosAdmin = await res.json();
+            const div = document.getElementById("lista-pedidos-admin");
+
+            if (pedidosAdmin.length === 0) {
+                div.innerHTML = `<p class="text-gray-400">Nenhum pedido registrado ainda.</p>`;
+                return;
+            }
+
+            div.innerHTML = pedidosAdmin.map(ped => `
+                <div class="flex flex-wrap justify-between items-center bg-gray-50 p-3 rounded-xl border gap-2">
+                    <div>
+                        <span class="font-bold text-indigo-600">#${ped.id}</span> • <strong>${ped.cliente_nome}</strong>
+                        <span class="text-xs text-gray-500 ml-1">(${new Date(ped.criado_em).toLocaleString("pt-BR")})</span>
+                    </div>
+                    <div class="font-bold text-gray-900">R$ ${Number(ped.total).toFixed(2).replace(".", ",")}</div>
+                </div>
+            `).join("");
+        }
+    </script>
+</body>
+</html>

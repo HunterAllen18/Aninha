@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aninha Confecções | Vitrine Oficial</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased">
+
+    <script>
+        const API_URL = "http://localhost:8000"; // Substitua pela URL do seu backend no Render
+        const WHATSAPP_LOJA = "5581986707825";
+        const WHATSAPP_SUPORTE = "5581985595236";
+    </script>
+
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl font-extrabold tracking-tight text-indigo-600">𝓐ninha</span>
+                <span class="text-sm font-medium text-gray-500 hidden sm:inline">Confecções</span>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <a href="https://wa.me/5581985595236?text=Olá! Preciso de suporte na loja." target="_blank"
+                   class="text-sm text-gray-600 hover:text-green-600 px-2 py-1 rounded transition">
+                    <i class="fab fa-whatsapp text-green-500"></i> <span class="hidden sm:inline">Suporte</span>
+                </a>
+                <button onclick="toggleCarrinho()" class="relative bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-full font-semibold text-sm flex items-center gap-2 shadow transition">
+                    <i class="fas fa-shopping-bag"></i>
+                    <span>Carrinho</span>
+                    <span id="badge-carrinho" class="bg-white text-indigo-600 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-6">
+        <div class="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl p-6 text-white mb-6 shadow-md">
+            <h1 class="text-2xl sm:text-3xl font-bold">Nova Coleção Disponível ✨</h1>
+            <p class="text-indigo-100 text-sm sm:text-base mt-1">Escolha suas peças, monte sua sacola e finalize direto pelo WhatsApp.</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 justify-between items-center mb-6">
+            <div class="flex gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0" id="filtros-categoria">
+                <button onclick="filtrarCategoria('TODOS', this)" class="cat-btn bg-indigo-600 text-white px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap">Todos</button>
+                <button onclick="filtrarCategoria('NOVIDADES', this)" class="cat-btn bg-white text-gray-700 border px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap">🔥 Novidades</button>
+                <button onclick="filtrarCategoria('CAMISA', this)" class="cat-btn bg-white text-gray-700 border px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap">👕 Camisas</button>
+                <button onclick="filtrarCategoria('BERMUDA', this)" class="cat-btn bg-white text-gray-700 border px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap">🩳 Bermudas</button>
+                <button onclick="filtrarCategoria('CALÇA', this)" class="cat-btn bg-white text-gray-700 border px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap">👖 Calças</button>
+            </div>
+
+            <div class="relative w-full sm:w-64">
+                <i class="fas fa-search absolute left-3 top-3 text-gray-400 text-sm"></i>
+                <input type="text" id="input-busca" onkeyup="renderizarVitrine()" placeholder="Pesquisar peça..."
+                       class="w-full pl-9 pr-4 py-2 bg-white border border-gray-300 rounded-full text-sm focus:outline-none focus:border-indigo-500">
+            </div>
+        </div>
+
+        <div id="grid-produtos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="col-span-full text-center py-12 text-gray-400">
+                <i class="fas fa-spinner fa-spin text-3xl mb-2 text-indigo-600"></i>
+                <p>Carregando vitrine...</p>
+            </div>
+        </div>
+
+        <section class="mt-16 border-t pt-8">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Dúvidas Frequentes</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white p-4 rounded-xl border border-gray-200">
+                    <h3 class="font-bold text-indigo-600 text-sm">Quais as formas de pagamento?</h3>
+                    <p class="text-gray-600 text-sm mt-1">Aceitamos Pix, Cartão de Crédito/Débito ou Dinheiro na entrega/retirada.</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-gray-200">
+                    <h3 class="font-bold text-indigo-600 text-sm">Posso trocar se não servir?</h3>
+                    <p class="text-gray-600 text-sm mt-1">Sim! Realizamos trocas de Segunda a Sábado, desde que a peça esteja com a etiqueta intacta.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="drawer-carrinho" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-xs" onclick="toggleCarrinho()"></div>
+        <div class="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col">
+            <div class="p-4 border-b flex justify-between items-center bg-gray-50">
+                <h2 class="font-bold text-lg"><i class="fas fa-shopping-bag text-indigo-600 mr-2"></i>Seu Carrinho</h2>
+                <button onclick="toggleCarrinho()" class="text-gray-500 hover:text-gray-800 text-xl">&times;</button>
+            </div>
+
+            <div id="lista-carrinho" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+
+            <div id="checkout-area" class="p-4 border-t bg-gray-50 hidden">
+                <div class="flex justify-between items-center text-lg font-bold mb-4">
+                    <span>Total:</span>
+                    <span id="total-carrinho" class="text-indigo-600">R$ 0,00</span>
+                </div>
+
+                <div class="space-y-2 mb-4">
+                    <input type="text" id="cliente-nome" placeholder="Seu Nome Completo *" class="w-full px-3 py-2 border rounded-lg text-sm uppercase">
+                    <input type="text" id="cliente-cpf" maxlength="11" placeholder="CPF (Opcional - apenas números)" class="w-full px-3 py-2 border rounded-lg text-sm">
+                </div>
+
+                <button id="btn-finalizar" onclick="finalizarPedido()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl shadow transition flex justify-center items-center gap-2">
+                    <i class="fab fa-whatsapp text-xl"></i> FINALIZAR NO WHATSAPP
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let produtos = [];
+        let categoriaAtual = 'TODOS';
+        let carrinho = JSON.parse(localStorage.getItem('carrinho_aninha')) || [];
+
+        async function carregarProdutos() {
+            try {
+                const res = await fetch(`${API_URL}/produtos`, { cache: "no-store" });
+                produtos = await res.json();
+                renderizarVitrine();
+                atualizarBadgeCarrinho();
+            } catch (err) {
+                document.getElementById('grid-produtos').innerHTML =
+                    `<div class="col-span-full text-center text-red-500 py-8">Erro ao conectar com o servidor. Verifique se a API está online.</div>`;
+            }
+        }
+
+        function filtrarCategoria(cat, btnEl) {
+            categoriaAtual = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('bg-white', 'text-gray-700', 'border');
+            });
+            if (btnEl) {
+                btnEl.classList.remove('bg-white', 'text-gray-700', 'border');
+                btnEl.classList.add('bg-indigo-600', 'text-white');
+            }
+            renderizarVitrine();
+        }
+
+        function renderizarVitrine() {
+            const busca = document.getElementById('input-busca').value.toUpperCase();
+            const grid = document.getElementById('grid-produtos');
+            grid.innerHTML = "";
+
+            const filtrados = produtos.filter(p => {
+                const matchCat = categoriaAtual === 'TODOS' ||
+                                 (categoriaAtual === 'NOVIDADES' && p.novidade) ||
+                                 p.tipo === categoriaAtual;
+                const matchBusca = p.nome.includes(busca);
+                return matchCat && matchBusca;
+            });
+
+            if (filtrados.length === 0) {
+                grid.innerHTML = `<p class="col-span-full text-center text-gray-500 py-10">Nenhuma peça encontrada.</p>`;
+                return;
+            }
+
+            filtrados.forEach(prod => {
+                const variantes = prod.variantes || [];
+                const cores = [...new Set(variantes.map(v => v.cor))];
+                const fotoUrl = prod.foto || 'https://via.placeholder.com/400x400?text=Sem+Foto';
+                const seloNovidade = prod.novidade
+                    ? `<span class="absolute top-3 left-3 bg-amber-500 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">🔥 NOVIDADE</span>`
+                    : '';
+
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col";
+                card.innerHTML = `
+                    <div class="relative h-72 bg-gray-100">
+                        ${seloNovidade}
+                        <img src="${fotoUrl}" alt="${prod.nome}" class="w-full h-full object-cover">
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                            <span class="text-xs font-semibold text-gray-400 uppercase">${prod.tipo}</span>
+                            <h3 class="font-bold text-lg text-gray-800 leading-tight">${prod.nome}</h3>
+                            <p class="text-xl font-extrabold text-indigo-600 mt-1">R$ ${Number(prod.preco).toFixed(2).replace('.', ',')}</p>
+                        </div>
+
+                        <div class="mt-4 space-y-2">
+                            ${cores.length > 0 ? `
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="text-xs text-gray-500">Cor</label>
+                                        <select id="cor-${prod.id}" onchange="atualizarTamanhos(${prod.id})" class="w-full border rounded-lg px-2 py-1.5 text-sm bg-gray-50">
+                                            ${cores.map(c => `<option value="${c}">${c}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="text-xs text-gray-500">Tamanho</label>
+                                        <select id="tam-${prod.id}" onchange="atualizarBotao(${prod.id})" class="w-full border rounded-lg px-2 py-1.5 text-sm bg-gray-50"></select>
+                                    </div>
+                                </div>
+                                <div id="acao-${prod.id}" class="pt-2"></div>
+                            ` : `<button disabled class="w-full bg-gray-200 text-gray-500 font-bold py-2.5 rounded-xl text-sm cursor-not-allowed mt-2">SEM ESTOQUE</button>`}
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+                if (cores.length > 0) atualizarTamanhos(prod.id);
+            });
+        }
+
+        function atualizarTamanhos(prodId) {
+            const prod = produtos.find(p => p.id === prodId);
+            const corSel = document.getElementById(`cor-${prodId}`).value;
+            const tamSelect = document.getElementById(`tam-${prodId}`);
+
+            const variantesCor = (prod.variantes || []).filter(v => v.cor === corSel);
+            tamSelect.innerHTML = variantesCor.map(v => `<option value="${v.id}">${v.tam} (${v.estoque} disp.)</option>`).join('');
+            atualizarBotao(prodId);
+        }
+
+        function atualizarBotao(prodId) {
+            const prod = produtos.find(p => p.id === prodId);
+            const varianteId = Number(document.getElementById(`tam-${prodId}`).value);
+            const variante = (prod.variantes || []).find(v => v.id === varianteId);
+            const acaoDiv = document.getElementById(`acao-${prodId}`);
+
+            if (!variante || variante.estoque <= 0) {
+                acaoDiv.innerHTML = `<button disabled class="w-full bg-gray-200 text-gray-500 font-bold py-2.5 rounded-xl text-sm cursor-not-allowed">ESGOTADO</button>`;
+            } else {
+                acaoDiv.innerHTML = `
+                    <button onclick="adicionarAoCarrinho(${prod.id}, ${variante.id})"
+                            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                        <i class="fas fa-cart-plus"></i> Adicionar ao Carrinho
+                    </button>
+                `;
+            }
+        }
+
+        function adicionarAoCarrinho(prodId, varianteId) {
+            const prod = produtos.find(p => p.id === prodId);
+            const variante = prod.variantes.find(v => v.id === varianteId);
+
+            const itemExistente = carrinho.find(i => i.variante_id === varianteId);
+            if (itemExistente) {
+                if (itemExistente.qtd + 1 > variante.estoque) {
+                    alert(`Limite de estoque atingido! Temos apenas ${variante.estoque} unidade(s) desta peça.`);
+                    return;
+                }
+                itemExistente.qtd += 1;
+            } else {
+                carrinho.push({
+                    variante_id: variante.id,
+                    nome: prod.nome,
+                    cor: variante.cor,
+                    tam: variante.tam,
+                    preco: Number(prod.preco),
+                    qtd: 1,
+                    estoque_max: variante.estoque
+                });
+            }
+
+            salvarCarrinho();
+            toggleCarrinho(true);
+        }
+
+        function alterarQtdCarrinho(index, delta) {
+            const item = carrinho[index];
+            const novaQtd = item.qtd + delta;
+            if (novaQtd <= 0) {
+                carrinho.splice(index, 1);
+            } else if (novaQtd <= item.estoque_max) {
+                item.qtd = novaQtd;
+            } else {
+                alert("Quantidade máxima em estoque atingida.");
+            }
+            salvarCarrinho();
+            renderizarCarrinho();
+        }
+
+        function salvarCarrinho() {
+            localStorage.setItem('carrinho_aninha', JSON.stringify(carrinho));
+            atualizarBadgeCarrinho();
+        }
+
+        function atualizarBadgeCarrinho() {
+            const totalItens = carrinho.reduce((acc, item) => acc + item.qtd, 0);
+            document.getElementById('badge-carrinho').innerText = totalItens;
+        }
+
+        function toggleCarrinho(forcarAbrir = false) {
+            const drawer = document.getElementById('drawer-carrinho');
+            if (forcarAbrir) {
+                drawer.classList.remove('hidden');
+            } else {
+                drawer.classList.toggle('hidden');
+            }
+            renderizarCarrinho();
+        }
+
+        function renderizarCarrinho() {
+            const lista = document.getElementById('lista-carrinho');
+            const checkout = document.getElementById('checkout-area');
+
+            if (carrinho.length === 0) {
+                lista.innerHTML = `<p class="text-center text-gray-400 py-12">Sua sacola está vazia.</p>`;
+                checkout.classList.add('hidden');
+                return;
+            }
+
+            checkout.classList.remove('hidden');
+            let total = 0;
+            lista.innerHTML = carrinho.map((item, idx) => {
+                total += item.preco * item.qtd;
+                return `
+                    <div class="flex justify-between items-center bg-gray-50 p-3 rounded-xl border">
+                        <div>
+                            <h4 class="font-bold text-sm text-gray-800">${item.nome}</h4>
+                            <p class="text-xs text-gray-500">${item.cor} | Tam: ${item.tam}</p>
+                            <p class="text-sm font-bold text-indigo-600 mt-1">R$ ${(item.preco * item.qtd).toFixed(2).replace('.', ',')}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="alterarQtdCarrinho(${idx}, -1)" class="w-7 h-7 bg-white border rounded-full font-bold">-</button>
+                            <span class="text-sm font-bold w-4 text-center">${item.qtd}</span>
+                            <button onclick="alterarQtdCarrinho(${idx}, 1)" class="w-7 h-7 bg-white border rounded-full font-bold">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('total-carrinho').innerText = `R$ ${total.toFixed(2).replace('.', ',')}`;
+        }
+
+        async function finalizarPedido() {
+            const nome = document.getElementById('cliente-nome').value.trim();
+            const cpf = document.getElementById('cliente-cpf').value.trim();
+            const btn = document.getElementById('btn-finalizar');
+
+            if (!nome) {
+                alert("Por favor, informe seu Nome Completo.");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Registrando pedido...`;
+
+            try {
+                const res = await fetch(`${API_URL}/pedidos`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ cliente_nome: nome, cliente_cpf: cpf, itens: carrinho })
+                });
+
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "Erro ao processar pedido");
+
+                const resumo = carrinho.map(i => `- ${i.qtd}x ${i.nome} (${i.cor} - ${i.tam})`).join('\n');
+                const msg = `*NOVO PEDIDO #${data.pedido_id}*\n👤 ${nome.toUpperCase()}\n\n${resumo}\n\n*Total: R$ ${data.total.toFixed(2).replace('.', ',')}*`;
+
+                carrinho = [];
+                salvarCarrinho();
+                toggleCarrinho();
+                carregarProdutos();
+
+                window.open(`https://wa.me/${WHATSAPP_LOJA}?text=${encodeURIComponent(msg)}`, '_blank');
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fab fa-whatsapp text-xl"></i> FINALIZAR NO WHATSAPP`;
+            }
+        }
+
+        carregarProdutos();
+    </script>
+</body>
+</html>
